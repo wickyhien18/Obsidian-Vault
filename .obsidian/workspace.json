@@ -4,21 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "dd27c62192d48917",
+        "id": "85816e566849ee69",
         "type": "tabs",
         "children": [
           {
-            "id": "0152ffafc152ff8a",
+            "id": "0687643ae97a0694",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "90-Templates/Daily.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "Daily"
+              "title": "New tab"
             }
           }
         ]
@@ -210,8 +206,15 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "0152ffafc152ff8a",
+  "active": "0687643ae97a0694",
   "lastOpenFiles": [
+    "20-Projects/AI-Invoice-Scan.md",
+    "20-Projects/AI-Powered-Search-Engine.md",
+    "30-Todo List/2026-12-01.md",
+    "30-Todo List/2026-11-28.md",
+    "30-Todo List/2026-11-29.md",
+    "10-Concepts/buoi_26_11.md",
+    "30-Todo List/2026-11-27.md",
     "30-Todo List/2026-11-26.md",
     "10-Concepts/buoi_25_11.md",
     "10-Concepts/de_thi_thu_buoi2.md",
@@ -231,13 +234,6 @@
     "30-Todo List/2026-11-09.md",
     "10-Concepts/buoi_9_11.md",
     "10-Concepts/bai_tong_hop_1_11.md",
-    "30-Todo List/2026-11-08.md",
-    "10-Concepts/buoi_8_11.md",
-    "10-Concepts/buoi_7_11.md",
-    "30-Todo List/2026-11-07.md",
-    "20-Projects/ViLM.md",
-    "10-Concepts/buoi_6_11.md",
-    "30-Todo List/2026-11-06.md",
     "Pasted image 20261002194515.png",
     "01-Resources/Edge Detection (Part 2) & Corner Detection/Pasted image 20260930125626.png",
     "01-Resources/Edge Detection (Part 2) & Corner Detection/Pasted image 20260930123403.png",
