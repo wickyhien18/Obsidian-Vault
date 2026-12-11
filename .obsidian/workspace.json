@@ -4,17 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "85816e566849ee69",
+        "id": "02d2a814e867a9cf",
         "type": "tabs",
         "children": [
           {
-            "id": "0687643ae97a0694",
+            "id": "2f8c6f1334137049",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "30-Todo List/2026-12-11.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "New tab"
+              "title": "2026-12-11"
             }
           }
         ]
@@ -85,7 +89,8 @@
               "title": "Calendar"
             }
           }
-        ]
+        ],
+        "currentTab": 3
       }
     ],
     "direction": "horizontal",
@@ -206,11 +211,16 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "0687643ae97a0694",
+  "active": "2f8c6f1334137049",
   "lastOpenFiles": [
+    "30-Todo List/2026-12-10.md",
+    "30-Todo List/2026-12-11.md",
+    "30-Todo List/2026-12-01.md",
+    "30-Todo List/2026-12-02.md",
+    "20-Projects/ShopSense.md",
+    "20-Projects/ShopSense.md",
     "20-Projects/AI-Invoice-Scan.md",
     "20-Projects/AI-Powered-Search-Engine.md",
-    "30-Todo List/2026-12-01.md",
     "30-Todo List/2026-11-28.md",
     "30-Todo List/2026-11-29.md",
     "10-Concepts/buoi_26_11.md",
@@ -229,11 +239,6 @@
     "30-Todo List/2026-11-14.md",
     "30-Todo List/2026-11-13.md",
     "30-Todo List/2026-11-12.md",
-    "30-Todo List/2026-11-10.md",
-    "30-Todo List/2026-11-11.md",
-    "30-Todo List/2026-11-09.md",
-    "10-Concepts/buoi_9_11.md",
-    "10-Concepts/bai_tong_hop_1_11.md",
     "Pasted image 20261002194515.png",
     "01-Resources/Edge Detection (Part 2) & Corner Detection/Pasted image 20260930125626.png",
     "01-Resources/Edge Detection (Part 2) & Corner Detection/Pasted image 20260930123403.png",
