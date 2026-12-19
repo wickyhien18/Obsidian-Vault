@@ -797,6 +797,48 @@ repo: https://github.com/wickyhien18/AI-Powered-Search-Engine
 - Commit README v2 đã rà lên `main` (lần mình xem repo, `main` vẫn hiện README BBC)
 - Giữ nguyên các mục tồn đọng của Giai đoạn 22–23 (đo số proxy trên Render, test Upstash thật, merge, deploy, ảnh chụp màn hình README)
 
+---
+
+## Giai đoạn 25 — Mỗi trình duyệt chỉ thấy lịch sử của chính nó
+
+**Mục tiêu giai đoạn:** Trước đây mọi người dùng chung một lịch sử: thanh bên liệt kê hội thoại của tất cả khách truy cập, và ai cũng mở được hội thoại bằng id. Giai đoạn này tách lịch sử theo từng người dùng.
+
+**Đã làm:**
+
+- Đọc code hiện trạng (`db.py`, `main.py`): bảng `conversations` không có chủ sở hữu; `GET /conversations` trả tất cả; `GET /conversations/{id}` tra theo id nên đoán id tăng dần là đọc được hội thoại của người khác; `/ask` nhận `conversation_id` từ client và ghi thẳng vào hội thoại đó mà không kiểm tra chủ sở hữu hay việc id có tồn tại.
+- `db.py`: thêm cột `owner_id TEXT NOT NULL` và chỉ mục theo `(owner_id, created_at)`. Mọi hàm đọc và ghi nhận `owner_id`; thêm `conversation_owned_by`; `get_conversation_messages` trả `None` khi hội thoại không tồn tại hoặc của người khác. Khi khởi động, nếu bảng cũ chưa có cột `owner_id` thì xóa toàn bộ hội thoại và tin nhắn cũ trong một transaction rồi tạo lại bảng (chạy một lần; lần khởi động sau không xóa gì).
+- `main.py`: dependency `get_owner_id` đọc header `X-Owner-Id`, chỉ chấp nhận UUID v4 hợp lệ (thiếu hoặc sai thì 400). `/ask` kiểm tra quyền sở hữu **trước** khi gọi Tavily và Groq (hội thoại không phải của mình hoặc không tồn tại thì 404, không tốn credit). `/conversations` chỉ trả hội thoại của người gọi; `/conversations/{id}` trả 404 cho cả "không tồn tại" lẫn "của người khác" để không dò được id. `/search` không cần header.
+- Frontend: `api.ts` sinh UUID bằng `crypto.randomUUID()` lưu ở `localStorage` (không có `localStorage` thì giữ trong bộ nhớ), gắn header vào `askQuestion`; `page.tsx` gắn header vào cả ba lệnh `fetch` tới `/conversations`, xử lý 404 (mở hội thoại không còn tồn tại thì bỏ khỏi thanh bên; hỏi tiếp trong hội thoại đã mất thì bắt đầu hội thoại mới). Lỗi mới `not_found` trong `ApiError`.
+- `test_backend.py`: client mặc định gửi header của chủ A nên 23 test cũ giữ nguyên; thêm 6 test: header thiếu hoặc sai bị từ chối trước mọi tìm kiếm, hai chủ không thấy hội thoại của nhau (cả danh sách lẫn mở theo id), không ghi được vào hội thoại của người khác và không tốn credit, id không tồn tại trả 404, `/search` không cần header, migration xóa lịch sử cũ đúng một lần.
+- Kiểm chứng trong sandbox: 29/29 test PASS (đặt `CORS_ORIGINS` chứa origin mà test CORS hardcode, xem Tồn đọng); thử phá cô lập (bỏ lọc theo chủ trong `db.py`) thì 3 test mới báo FAIL; `tsc --noEmit` của frontend thoát mã 0; preflight CORS cho header `X-Owner-Id` trả 200 ở `POST /ask`, `GET /conversations`, `GET /conversations/1`.
+- README: cập nhật Features, API (header, mã 400 và 404), Privacy, Testing, Known Limitations.
+
+**Quyết định kỹ thuật:**
+
+- **Vấn đề:** "tài khoản" là loại nào
+- **Đã chọn:** (bạn chọn) ẩn danh theo trình duyệt, không đăng nhập, id ngẫu nhiên lưu ở `localStorage`
+- **Vì sao:** đơn giản và hợp demo cho người phỏng vấn (không bắt đăng nhập). Đánh đổi: mất lịch sử khi xóa dữ liệu trình duyệt hoặc đổi máy, và một người dùng hai trình duyệt sẽ có hai lịch sử
+- **Vấn đề khác:** hội thoại cũ đang dùng chung
+- **Đã chọn:** (bạn chọn) xóa hết, vì không thể gán chủ sở hữu cho lịch sử không có chủ
+- **Vấn đề khác:** cơ sở dữ liệu
+- **Đã chọn:** (bạn chọn) giữ SQLite; lịch sử vẫn mất khi Render redeploy hoặc khởi động lại
+- **Vấn đề khác:** truyền id bằng header hay cookie
+- **Đã chọn:** (mình tự chọn, bạn đã duyệt phạm vi) header `X-Owner-Id`. Vì sao: frontend (Vercel) và backend (Render) khác domain nên cookie là cookie bên thứ ba, hay bị trình duyệt chặn; header không bị. CORS đã có `allow_headers=["*"]`
+- **Vấn đề khác:** id sai hoặc của người khác thì trả mã nào
+- **Đã chọn:** (mình tự chọn) 404 cho cả "không tồn tại" và "của người khác" (không trả 403) để không lộ id nào đang tồn tại; id không đúng dạng UUID v4 thì 400, vì id đóng vai trò như mật khẩu của lịch sử
+
+**Bug gặp phải — đánh số theo thứ tự toàn dự án, không reset theo giai đoạn:**
+
+- **Bug 32 — Lịch sử hội thoại dùng chung cho mọi người:** Thanh bên liệt kê hội thoại của mọi khách truy cập và mở được hội thoại của người khác bằng id → bảng `conversations` không có chủ sở hữu và các endpoint tra theo id không kiểm tra người gọi → thêm `owner_id`, lọc mọi truy vấn theo chủ và kiểm tra quyền sở hữu trước khi tốn credit.
+
+**Việc còn tồn đọng từ giai đoạn này:**
+
+- Deploy backend và frontend **cùng lúc**: backend mới đòi header `X-Owner-Id`, nên frontend cũ sẽ nhận 400 ở `/ask` và `/conversations`. Lần khởi động đầu của backend mới xóa toàn bộ lịch sử cũ trong SQLite (đã chọn)
+- Biến `CORS_ORIGINS` trên Render phải chứa `https://ai-powered-search-engine-18bt.vercel.app`; mặc định chỉ có `http://localhost:3000`, và đã thử: origin 18bt nhận 400 nếu không có trong biến này
+- Test CORS (`test_cors_allows_known_origin_and_blocks_unknown`) hardcode origin `...-rosy...` nên fail khi không đặt `CORS_ORIGINS`; chưa sửa vì ngoài phạm vi, nên đổi sang origin 18bt hoặc đọc từ `config`. Comment trong `config.py` nói mặc định giữ Vercel hoạt động là sai so với code
+- Chưa kiểm thử trên trình duyệt thật (chỉ có test backend, `tsc` và preflight); nên thử: mở hai trình duyệt khác nhau và xác nhận mỗi bên chỉ thấy hội thoại của mình
+- Mã định danh nằm ở `localStorage`: ai lấy được giá trị đó đọc được lịch sử của trình duyệt đó (đã ghi trong README, Known Limitations)
+
 # Kiến thức đã áp dụng
 
 - [[RAG]] — Giai đoạn 5, 18–20
