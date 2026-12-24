@@ -13,12 +13,15 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "30-Todo List/2026-12-22.md",
+                "file": "30-Todo List/2026-12-24.md",
                 "mode": "source",
-                "source": false
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "2026-12-22"
+              "title": "2026-12-24"
             }
           }
         ]
@@ -212,8 +215,9 @@
   },
   "active": "2f8c6f1334137049",
   "lastOpenFiles": [
-    "20-Projects/Vietnamese_Handwriting_OCR_and_Diacritic_Correction.md",
+    "30-Todo List/2026-12-23.md",
     "30-Todo List/2026-12-22.md",
+    "20-Projects/Vietnamese_Handwriting_OCR_and_Diacritic_Correction.md",
     "30-Todo List/2026-12-18.md",
     "30-Todo List/2026-12-19.md",
     "30-Todo List/2026-12-14.md",
@@ -237,7 +241,6 @@
     "30-Todo List/2026-11-24.md",
     "10-Concepts/de_thi_thu_10_11.md",
     "20-Projects/Vietnamese Handwriting OCR and Diacritic Correction.md",
-    "30-Todo List/2026-11-22.md",
     "Pasted image 20261002194515.png",
     "01-Resources/Edge Detection (Part 2) & Corner Detection/Pasted image 20260930125626.png",
     "01-Resources/Edge Detection (Part 2) & Corner Detection/Pasted image 20260930123403.png",

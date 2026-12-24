@@ -1,7 +1,7 @@
 ---
 Hub: "[[MOC - AI & ML]]"
 created: 2026-11-06
-status: In Progress (v1 đã nộp 11/2026, đang chuẩn bị v2 làm một mình)
+status: In Progress (v1 đã nộp 11/2026; v2: OCR đã chốt, test CER 6,26%)
 repo: https://github.com/wickyhien18/Vietnamese-Handwriting-OCR
 ---
 
@@ -17,6 +17,7 @@ Pipeline **đọc chữ viết tay tiếng Việt rồi sửa dấu**: ảnh m�
   - Sửa tất cả làm CER val tăng 12,27% → 13,72%, không τ nào thắng "không sửa".
   - Test (201 dòng, chấm một lần): 18,28% → 19,52% khi sửa tất cả.
   - Chữ viết tay thật (57 dòng sạch, 2 người viết): CER 57,3%, bộ sửa dấu cũng không giúp. Đây mới là chỗ yếu lớn nhất, và là trọng tâm của v2.
+- **Kết quả v2 (OCR):** test CER 18,28% → **6,26%**; ảnh chữ thật 57,3% → **7,7%** (tập chỉnh, 2 người viết). Chi tiết ở giai đoạn 14–17.
 - **Điểm yếu đã biết:**
   - UIT-HWDB là dữ liệu tổng hợp (dựng từ nét viết trực tuyến VNOnDB).
   - Val chỉ có 9 đoạn văn, test 5 đoạn, nên mọi CER có độ bất định lớn.
@@ -33,7 +34,7 @@ Pipeline **đọc chữ viết tay tiếng Việt rồi sửa dấu**: ảnh m�
 | Đánh giá | Levenshtein có truy vết (tự cài), CER/WER gộp, phân loại lỗi, trần chính xác, quét τ, bootstrap theo đoạn văn | Đo được đóng góp lẫn rủi ro của lớp sửa dấu, kèm khoảng tin cậy |
 | Chia tập | Gom trang thành đoạn văn bằng cửa sổ 5 từ + union-find; giữ test chính thức; val chọn nguyên đoạn (hạt giống 42) | Chia theo trang vẫn để lộ ≈ 96% văn bản sang train |
 | Hạ tầng | GitHub (code, hợp đồng dữ liệu, test) + Google Drive (dữ liệu, checkpoint) + Colab | Dữ liệu và trọng số lớn không đưa lên git. **Lưu ý:** thư mục Drive cũ đã mất |
-| v2 (dự kiến) | Làm phẳng nền + cắt sát chữ, augmentation giống ảnh điện thoại, so với mô hình fine-tune sẵn có, tập chữ thật mới nhiều người viết | Cải thiện CER trên chữ thật, nơi OCR yếu nhất |
+| v2 (đã chốt) | CRNN ảnh cao 48 px, dọn ảnh, augmentation, `OneCycleLR`, giải mã KenLM 3-gram (`pyctcdecode`); train trên Colab/Kaggle | Cải thiện CER trên chữ thật, nơi v1 yếu nhất |
 
 # Nhật ký kỹ thuật
 
@@ -393,46 +394,134 @@ Pipeline **đọc chữ viết tay tiếng Việt rồi sửa dấu**: ảnh m�
 
 - Các việc mở của v1 được gom sang Giai đoạn 13.
 
-## Giai đoạn 13 — v2: làm lại một mình, sửa từ gốc
+## Giai đoạn 13 — v2: lên kế hoạch làm lại một mình
 
-**Mục tiêu giai đoạn:** Làm lại OCR cho đúng và đo cho chặt, làm một mình, khoảng 3 tiếng mỗi tuần (≈ 12 tuần), mục tiêu là sửa lỗ hổng và đưa chất lượng lên mức tốt nhất có thể. Lý do làm trước OCR: trên chữ thật CER 57,3%, còn sửa dấu hoàn hảo cũng chỉ gỡ được 4,2 điểm.
+**Mục tiêu giai đoạn:** Sửa lỗ hổng của v1 và đưa chất lượng lên mức tốt nhất có thể. Làm một mình, khoảng 3 tiếng mỗi tuần.
 
 **Đã làm:**
 
-- Gắn tag cho bản đã nộp (`v1-submitted`) và mở nhánh `v2` (lệnh fish: `git tag v1-submitted`, `git switch -c v2`).
-- Kiểm kê: còn code trên GitHub, ảnh chữ thật, file kết quả và `splits.json`; **mất** thư mục Drive cũ và checkpoint `best_crnn.pth`.
+- Kiểm kê sau khi mất thư mục Drive cũ: còn code trên GitHub, ảnh chữ thật, file kết quả, `splits.json`; mất checkpoint `best_crnn.pth`.
 
 **Quyết định kỹ thuật:**
 
-- **Vấn đề:** bắt đầu từ đâu khi phải train lại từ đầu.
-- **Đã chọn:** dựng lại bản v1 trước, kiểm bằng mã SHA-256 của `splits.json` (bản đã dùng bắt đầu bằng `c87df94d8a2b`), rồi mới thay đổi từng thứ một.
-- **Vì sao:** cần mốc để biết thay đổi sau tốt hay xấu; một lần train chỉ khoảng 14 phút nên không đắt.
-
-- **Vấn đề:** dùng tập chữ thật cũ (57 dòng) thế nào.
-- **Đã chọn:** chuyển thành tập chỉnh, không dùng làm số cuối.
-- **Vì sao:** đã xem kết quả trên đó rồi. Cần tập mới, nhiều người viết, có phần chỉ chấm đúng một lần ở cuối.
-
-**Bug gặp phải:**
-
-- Chưa có.
+- **Vấn đề:** làm lại phần nào trước.
+- **Đã chọn:** OCR trước, bộ sửa dấu sau.
+- **Vì sao:** v1 có CER 57,3% trên chữ thật, trong khi sửa dấu hoàn hảo chỉ gỡ được 4,2 điểm.
 
 **Việc còn tồn đọng từ giai đoạn này:**
 
-- Tuần 1–2: dựng lại dữ liệu và train lại bản v1, kiểm SHA-256 `splits.json`, CER val về gần 12–13% (5 hạt giống cũ: 12,83 ± 0,49%).
-- Tuần 3–5: thu chữ viết tay của ít nhất 6–10 người chưa tham gia; tách phần chỉnh và phần chỉ chấm một lần.
-- Tuần 6–8: tiền xử lý (làm phẳng nền, cắt sát chữ, tách ảnh hai dòng) và augmentation giống ảnh điện thoại; mỗi lần đổi một thứ và ghi CER.
-- Tuần 9–10: so với mô hình fine-tune sẵn có (ví dụ VietOCR).
-- Tuần 11–12: chấm một lần, viết lại README và báo cáo.
-- Kiểm tra Bug 22 (ghép lô và đệm trắng), và dòng dài thiếu khung CTC (8/201 dòng test có nhãn dài hơn số khung).
-- Sửa các điểm yếu của báo cáo v1:
-  - "ECE khả sửa 0,015 tức hiệu chuẩn tốt" không đứng vững: Bảng 13 cho thấy độ tin cậy cao hơn tỉ lệ đúng 0,16–0,38 trên 374 âm tiết trong miền giả thiết.
-  - Tiêu đề "CER tệ đi dù sửa đúng nhiều hơn sửa hỏng" chỉ đúng từ τ ≥ 0,60, còn ở τ = 0 đúng 149 so với hỏng 225.
-  - Không khẳng định rò rỉ văn bản làm CER đẹp giả: thí nghiệm C6 không tìm thấy bằng chứng.
-  - Bỏ các câu giọng ghi chú nội bộ và sửa các đoạn bị cụt.
-- Làm lại phần sửa lỗi sau cùng (cho mô hình ngôn ngữ chấm lại ứng viên beam search, sửa được cả chữ nền) chỉ sau khi OCR tốt hơn.
+- Sửa các điểm yếu của báo cáo v1: nhận định "ECE khả sửa 0,015 tức hiệu chuẩn tốt" không đứng vững (Bảng 13 lệch 0,16–0,38); tiêu đề "sửa đúng nhiều hơn sửa hỏng" chỉ đúng từ τ ≥ 0,60; không có bằng chứng rò rỉ văn bản làm CER đẹp giả (C6); bỏ giọng ghi chú nội bộ và sửa đoạn bị cụt.
+
+## Giai đoạn 14 — v2: dựng lại dữ liệu và mốc
+
+**Mục tiêu giai đoạn:** Có đúng dữ liệu của v1 và một mốc CER để so mọi thay đổi.
+
+**Đã làm:**
+
+- Dựng Drive mới; `splits.json` có SHA-256 khớp `c87df94d8a2b` (train 5.369, val 636, test 201). Còn đủ 90 ảnh chữ thật và nhãn.
+- Train lại bản 32 px (seed 42, 25 epoch): val CER (beam) **12,42%**, WER 34,67% (v1: 12,27%; seed 42 cũ: 12,61%).
+- Đo ảnh thật (57 dòng sạch): CER **55,1%** (v1: 57,3%, chênh trong dao động).
+- Đệm trắng: val 12,51% (lô 32) so với 12,66% (từng ảnh); ảnh thật 55,1% so với 55,5%. Không đáng kể.
+
+**Quyết định kỹ thuật:**
+
+- **Vấn đề:** sửa lỗi v1 ngay hay dựng mốc trước.
+- **Đã chọn:** lỗi không đổi mô hình sửa ngay, lỗi đổi mô hình sửa sau khi có mốc.
+- **Vì sao:** cần biết thay đổi nào làm CER đổi.
+
+**Bug gặp phải:**
+
+- **Bug 23 — Không tái lập được mô hình chốt của v1:** checkpoint 12,27% không trùng hạt giống nào → ô train chính không đặt hạt giống → đặt seed 42 ở đầu ô train.
+- **Bug 24 — Notebook train clone repo hai lần:** ô sau xóa rồi clone đè ô trước → hai ô cùng làm một việc → giữ một lần clone từ `main`.
+
+**Việc còn tồn đọng từ giai đoạn này:**
+
+- Không còn.
+
+## Giai đoạn 15 — v2: cải thiện OCR
+
+**Mục tiêu giai đoạn:** Giảm CER, nhất là trên ảnh chụp thật.
+
+**Đã làm:**
+
+- Dọn ảnh khi đọc (mô hình 32 px, không train lại): `flat` 41,3%, `flatcrop` **39,3%** (từ 55,1%); người viết Dương tệ đi 1,9 điểm.
+- Ảnh cao 48 px, 80 epoch: val 8,43%, ảnh thật 23,2%.
+- 48 px + dọn ảnh cho cả UIT + augmentation + `OneCycleLR`, 60 epoch: val **5,53%**, ảnh thật **10,1%**.
+- Thêm KenLM 3-gram (1.000.003 câu Wikipedia, loại câu trùng val/test/ảnh thật; `alpha=0.5`, `beta=2.0`, beam 100, chọn trên val): val **4,67%**, ảnh thật **7,7%**.
+
+| Số đo | v1 | 32 px mốc | 48 px | 48 px + augmentation | + KenLM |
+|---|---|---|---|---|---|
+| Val CER | 12,27 | 12,42 | 8,43 | 5,53 | **4,67** |
+| Ảnh thật, CER | 57,3 | 55,1 | 23,2 | 10,1 | **7,7** |
+| Ảnh thật, WER | 87,2 | 84,3 | 57,0 | 29,4 | **19,9** |
+| Người viết Dương | 34,0 | 32,2 | 14,1 | 6,6 | **3,5** |
+| Người viết Hiển | 78,5 | 75,9 | 31,4 | 13,3 | **11,4** |
+
+- Ảnh thật là tập chỉnh, chỉ có 2 người viết (khoảng tin cậy 95% của 7,7% là 4,8–10,9).
+
+**Quyết định kỹ thuật:**
+
+- **Vấn đề:** có tách tác dụng của từng thay đổi (train 32 px 80 epoch, 5-fold) không.
+- **Đã chọn:** không.
+- **Vì sao:** không phải báo cáo cho ai. Đổi lại, không nói được riêng từng thay đổi giúp bao nhiêu.
+
+- **Vấn đề:** có nhờ người khác chép thêm chữ không.
+- **Đã chọn:** không.
+- **Vì sao:** ưu tiên làm mô hình tốt nhất. Đổi lại, chưa biết CER với chữ người lạ.
+
+**Bug gặp phải:**
+
+- **Bug 25 — Không cài được KenLM trên Kaggle:** notebook do Claude viết cài thẳng file zip từ GitHub và lỗi → nhiều khả năng file C++ sinh sẵn không biên dịch được với Python mới, cách build cũng thiếu thư viện → cài thêm thư viện hệ thống, sinh lại `kenlm.cpp` bằng Cython rồi mới cài.
+
+**Việc còn tồn đọng từ giai đoạn này:**
+
+- Thêm dữ liệu in bằng nhiều font giống chữ viết tay (câu Wikipedia, làm méo, nền giấy; giữ 5.369 dòng UIT, thêm khoảng 10.000 dòng). Để sau.
+
+## Giai đoạn 16 — v2: chấm test một lần
+
+**Mục tiêu giai đoạn:** Có con số chính thức cho cấu hình đã chốt.
+
+**Đã làm:**
+
+| Trên 201 dòng test | CER | WER |
+|---|---|---|
+| v1 | 18,28 | 45,41 |
+| v2, không KenLM | 7,27 | 20,83 |
+| v2, có KenLM (chốt) | **6,26** | **16,53** |
+
+**Việc còn tồn đọng từ giai đoạn này:**
+
+- Nếu train lại với dữ liệu font, tập test này không còn là số khách quan cho mô hình mới.
+
+## Giai đoạn 17 — v2: đưa OCR vào repo
+
+**Mục tiêu giai đoạn:** Code trong repo chạy đúng như notebook và đọc được ảnh bằng một lệnh.
+
+**Đã làm:**
+
+- Gắn tag `v1-submitted`, làm trên nhánh `v2`.
+- Thêm `src/ocr/model.py`, `lm_decode.py`, hàm dọn ảnh, `scripts/read_image.py`, `export_vocab.py`, `eval_ocr.py`, `requirements-ocr.txt`.
+- Chạy trên Colab CPU ra đúng số val: 4,67% (có KenLM), 5,53% (không có). Cảnh báo `Unigrams and labels don't seem to agree` không đổi kết quả.
+- `read_image.py` đọc ảnh thật: thử 5 ảnh, 2 ảnh đúng hết; ảnh hai dòng bị mất đoạn cuối.
+- Viết `src/ocr/split_lines.py` và `scripts/eval_split.py`; trên ảnh giả tách đúng số dòng.
+
+**Quyết định kỹ thuật:**
+
+- **Vấn đề:** tách ảnh nhiều dòng thế nào.
+- **Đã chọn:** cắt theo hàng có mực, không train.
+- **Vì sao:** đơn giản, đo được ngay trên 31 ảnh hai dòng. Nếu kém mới dùng mô hình phát hiện dòng.
+
+**Việc còn tồn đọng từ giai đoạn này:**
+
+- Đo tách dòng trên 90 ảnh thật (`eval_split.py`), rồi commit lên `v2`.
+- Cập nhật README (cách chạy, kết quả, chỗ lấy `best_crnn.pth`, `wiki_vi_3gram.bin`, `unigrams.txt`) và gắn tag `v2-ocr`.
+- Đến lớp sửa dấu: đo tỉ lệ lỗi dấu trong lỗi còn lại rồi mới quyết định sửa hay giữ "không sửa".
 
 # Kiến thức đã áp dụng
 
+- [[Data Augmentation]] (ảnh "xấu" ngẫu nhiên chỉ cho tập train)
+- [[N-gram Language Model]] (KenLM 3-gram trong beam search)
+- [[Projection Profile]] (tách dòng theo hàng có mực, `src/ocr/split_lines.py`)
 - [[Unicode Normalization]] (chuẩn hóa NFC trước khi so sánh chuỗi)
 - [[Levenshtein Distance]] (`src/eval/align.py`: căn chỉnh OCR với nhãn, truy vết, CER/WER)
 - [[Data Leakage]] (chia theo trang vẫn lộ văn bản, chia theo đoạn văn mới sạch)
